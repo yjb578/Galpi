@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈피 · 회의 메모 정리</title>
+<style>*{box-sizing:border-box}
+:root{--green:#13664f;--line:#dfe6e3;--muted:#62756e}
+body{margin:0;background:#f5f8f7;color:#182c27;font:1rem/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.035em;word-break:keep-all}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1130px,92%);margin:auto}
+nav,strong,.bar,h2,button,.line,.privacy,.or{display:flex;align-items:center;gap:8px}
+nav{height:72px;justify-content:space-between}
+strong{font-size:1.56rem;color:#124d40;letter-spacing:-.07em}
+.privacy{color:var(--muted);font-size:.875rem;gap:5px}
+:is(button,h2,.privacy) svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+h2 svg,.privacy svg{color:var(--green)}
+h1{font-size:clamp(1.8rem,4vw,2.2rem);margin:36px 0 3px;letter-spacing:-.06em}
+p{margin:0 0 26px;color:var(--muted)}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section{background:white;border:1px solid var(--line);border-radius:20px;min-width:0;display:flex;flex-direction:column;box-shadow:0 4px 15px #1a483507}
+.bar{padding:0 23px;min-height:70px;border-bottom:1px solid #e8eeeb}
+h2{margin:0 auto 0 0;font-size:1.15rem}
+button{cursor:pointer;justify-content:center;font:inherit;font-size:.875rem;font-weight:600;color:#354c44;letter-spacing:inherit;background:white;border:1px solid var(--line);padding:7px 12px;border-radius:9px;gap:6px}
+button:hover:enabled{background:#edf6f1}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #5fab91;outline-offset:2px}
+#example,#reset{color:var(--green);border:none;background:#eff7f3;padding:6px 11px}
+#reset{background:transparent;padding:3px 6px}
+#example:hover,#reset:hover:enabled{background:#dfeee7}
+.input{padding:22px 24px 24px;display:flex;flex-direction:column;flex:1}
+#open{background:#f5fbf7;border:1.5px dashed #8abca9;padding:17px 6px;border-radius:13px;flex-direction:column;color:#39594e;font-size:1rem;gap:3px;font-weight:500}
+#open b{color:var(--green);font-weight:700;overflow-wrap:anywhere}
+#open svg{color:var(--green);width:26px;height:26px;margin-bottom:4px}
+#open:hover,#source.drag #open{border-color:#1d8265;background:#e4f6ea}
+small,.or,.foot,#status,#error{font-size:.875rem;color:var(--muted)}
+.or{margin:16px 0;gap:14px}
+.or:before,.or:after{content:"";height:1px;background:#e6ece9;flex:1}
+.paper{border:1px solid #d7e0dc;border-radius:12px;display:flex;flex-direction:column;flex:1}
+.paper:focus-within{border-color:#409c7d;box-shadow:0 0 0 3px #e9f6ef}
+textarea{font:inherit;color:inherit;line-height:1.75;letter-spacing:inherit;width:100%;border:0;padding:14px 16px;border-radius:12px;resize:vertical;display:block}
+#memo{flex:1;min-height:clamp(160px,22vh,270px);resize:none;outline:none}
+textarea::placeholder{color:#84928c}
+.line{padding:5px 10px 9px 16px;justify-content:space-between}
+#go,#save:enabled{background:var(--green);color:white;border-color:var(--green)}
+#go{margin-top:18px;font-size:1rem;min-height:51px;font-weight:700;border-radius:12px}
+#go:disabled{opacity:.72}
+#go:hover:enabled,#save:hover:enabled{background:#0b4d3d}
+#blank{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:25px 12px 52px;color:var(--muted);font-size:.94rem}
+#blank b{font-size:1.13rem;color:#293f38;margin-top:9px}
+#result{padding:18px 22px;overflow:auto;flex:1;height:0;min-height:380px}
+#result label{display:block;font-weight:700;margin:10px 4px 6px;color:#225945}
+#result label:first-child{margin-top:0}
+#result textarea{background:#f5f8f7;padding:9px 12px}
+#result textarea:first-of-type{background:#e9f7ea}
+#status{padding:12px 18px;border-top:1px solid var(--line)}
+#error{color:#a23323;margin-top:10px}
+.foot{text-align:center;margin:20px 0 30px}
+[hidden]{display:none!important}
+@media(max-width:790px){.panels{grid-template-columns:1fr}h1{margin-top:21px}nav{height:62px}p{margin-bottom:20px}.bar{padding:0 14px;min-height:60px;gap:6px}.input,#result{padding:16px}#result{height:auto;min-height:auto;flex:auto}#blank{padding:28px 10px}#blank svg{width:128px}#memo{min-height:178px}button{padding:6px 8px}h2{font-size:1rem}.privacy,small{font-size:.8125rem}#open{font-size:.94rem}#out{scroll-margin-top:12px}}
+@media(max-width:380px){.bar button svg{display:none}.privacy{font-size:.75rem}strong{font-size:1.25rem}#blank b{font-size:1rem}}
+</style>
+</head>
+<body>
+<header><nav>
+<strong><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#146653"/><path d="M11 8h14v21l-7-5-7 5Z" fill="#cef5a1"/><path d="M15 13h6m-6 4h4" stroke="#146653" stroke-width="2" stroke-linecap="round"/></svg>갈피</strong>
+<span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>메모는 내 기기에서만 처리돼요</span>
+</nav></header>
+<main>
+<h1>회의 메모 정리</h1>
+<p>파일을 올리거나 메모를 입력하면 핵심 문장과 할 일을 한눈에 볼 수 있어요.</p>
+<div class="panels">
+<section id="source">
+<div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/></svg>원본 메모</h2><button id="example">예시 넣기</button></div>
+<div class="input">
+<button id="open"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg><span><b id="filename">파일 선택</b><span id="dropHint"> 또는 여기에 끌어놓기</span></span><small>TXT, MD · 최대 200KB</small></button>
+<input type="file" hidden id="file" accept=".txt,.md">
+<div class="or">또는 직접 입력</div>
+<div class="paper"><textarea id="memo" aria-label="원본 메모" placeholder="회의 중에 적어 둔 메모를 붙여넣으세요.&#10;&#10;예) 금요일까지 장소 예약&#10;     개강 총회는 3월 6일로 확정"></textarea>
+<div class="line"><small id="count">0 / 50,000자</small><button id="reset">비우기</button></div></div>
+<div id="error" role="alert" hidden></div>
+<button id="go" disabled><svg viewBox="0 0 24 24"><path d="M10 3c.8 6 2 8 8 9-6 1-7.2 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5"/></svg>메모 정리하기</button>
+</div></section>
+<section id="out">
+<div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L14 3Zm0 0v6h6M8 12h8m-8 4h5"/></svg>정리 결과</h2>
+<button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>복사</button>
+<button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>TXT 저장</button></div>
+<div id="blank">
+<svg viewBox="0 0 210 158" width="184" aria-hidden="true">
+<ellipse cx="104" cy="135" rx="74" ry="8" fill="#edf3ef"/>
+<g transform="rotate(-13 89 86)"><rect x="51" y="29" width="82" height="101" rx="9" fill="#cfeeb2" stroke="#9cc78d" stroke-width="1.5"/><path d="M63 49h54M63 59h49M63 69h41" stroke="#93bd86" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="rotate(7 116 76)"><rect x="76" y="21" width="83" height="109" rx="9" fill="#cfe0d9"/><rect x="73" y="17" width="83" height="109" rx="9" fill="#fff" stroke="#438775" stroke-width="2"/>
+<path d="M89 38h29" stroke="#206452" stroke-width="5" stroke-linecap="round"/>
+<path d="M89 55h50M89 65h41M89 75h45M89 96h27M89 106h20" stroke="#c0d9cf" stroke-width="4" stroke-linecap="round"/>
+<path d="M128 18h15v26l-7.5-5-7.5 5Z" fill="#52a087"/></g>
+<circle cx="148" cy="111" r="25" fill="#166652" stroke="#fff" stroke-width="4"/><path d="m138 111 7 7 13-15" fill="none" stroke="#e0feb9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M35 34q1 10 11 11-10 1-11 11-2-10-11-11 9-1 11-11M179 53q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="#75ba9e"/><circle cx="55" cy="25" r="3" fill="#b3dc87"/></svg>
+<b>정리한 회의록이 여기에 표시돼요</b>
+<span>핵심 요약부터 결정 사항, 할 일, 아이디어까지<br>항목별로 확인하고 수정할 수 있어요.</span>
+</div>
+<div id="result" hidden></div><div id="status" role="status" hidden></div>
+</section></div>
+<p class="foot">한국어 표현을 기준으로 원문에서 핵심 문장을 골라요. 창을 닫기 전에 결과를 저장하세요.</p>
+</main>
+<script>function organize(raw) {
+  const labels = ['결정 사항','할 일','아이디어','확인 필요','기타 메모'];
+  const groups = labels.map(() => []);
+  const seen = new Set(), rows = [], freq = new Map();
+  const sentences = raw.normalize('NFC').split(/\r?\n|[;；]|(?<=[.!?。])\s+/u);
+  for (let s of sentences) {
+    s = s.replace(/^\s*(?:[-*•]+|\d+[.)])\s+/, '').trim().replace(/\s+/g,' ');
+    const key = s.toLowerCase().replace(/[.!]+$/,'');
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    let i = 4;
+    if (/미정|미확정|확정 아님|결정 아님|확정되지 않음|확정은 아님|미결|불확실|보류|결정 안|확정 안|취소 여부|아직 모|확정되지|결정되지|논의 필요|확인 필요/.test(s)) i = 3;
+    else if (/아이디어|어떨까|어때|하면 좋|해보자|해 보자|제안|어보면|건의|추천/.test(s)) i = 2;
+    else if (/[?？]|여부|가능할지|확인해야 할지/.test(s)) i = 3;
+    else if (/^할 일|^TODO|맡기로|담당|까지.{0,80}(?:제출|정리|제작|공유|완료|보내|예약|조사|작성|준비|연락|확인|전달|업로드)/i.test(s)) i = 1;
+    else if (/확정|결정|합의|채택|통과|취소하기로|하기로|진행키로|최종 선정/.test(s)) i = 0;
+    else if (/해야|필요|부탁|예정|하기[.!]?$|(?:준비|확인|공유|조사|문의|예약|제출|작성|연락|전달|제작|정리|업로드)[.!]?$/.test(s)) i = 1;
+    groups[i].push(s);
+    const words = [...new Set(s.toLowerCase().match(/[가-힣a-z0-9]{2,}/g)||[])];
+    words.forEach(w => freq.set(w,(freq.get(w)||0)+1));
+    rows.push({s,i,words});
+  }
+  for (const r of rows) {
+    const relevance = r.words.reduce((a,w)=>a+Math.log(freq.get(w)),0)/Math.max(1,r.words.length);
+    r.score = [5,4,2,3,0][r.i]+Math.min(1,relevance)+(/중요|핵심|목표|필수/.test(r.s)?4:0)+(r.s.length>=9?0.5:0);
+  }
+  rows.sort((a,b)=>b.score-a.score);
+  const picks = [], types = new Set();
+  for(const r of rows) {
+    if(!types.has(r.i) && r.i!==4) {picks.push(r);types.add(r.i)}
+    if(picks.length===3) break;
+  }
+  for(const r of rows) {
+    if(picks.length===3) break;
+    if(!picks.includes(r)) picks.push(r);
+  }
+  return [['핵심 요약',picks.sort((a,b)=>b.score-a.score).map(r=>r.s)],...labels.map((l,i)=>[l,groups[i]])];
+}
+if(typeof module !== 'undefined') module.exports = organize;
+
+</script><script>const $ = id => document.getElementById(id);
+const memo = $('memo');
+let original = null, edited = false, sourceName = '';
+function show(id,message){
+  $(id).textContent = message;
+  $(id).hidden = !message;
+}
+const say = message => show('status',message);
+const warn = message => show('error',message);
+function sync(){
+  const length=memo.value.length;
+  $('count').textContent=length.toLocaleString('ko-KR')+' / 50,000자';
+  $('go').disabled=!memo.value.trim() || length>50000;
+  $('reset').disabled=!length && original===null && !sourceName;
+  warn(length>50000?'메모가 너무 깁니다. 50,000자 이하로 나눠 주세요.':'');
+  if(original!==null) say(original===memo.value?'필요한 부분을 직접 수정한 후 저장하세요.':'원본이 바뀌었어요. 다시 정리하기 전까지는 이전 결과가 저장됩니다.');
+}
+memo.oninput=sync;
+function replaceText(value,name=''){
+  if((memo.value || original!==null) && !confirm('기존 메모와 정리 결과를 지우고 바꿀까요?')) return;
+  original=null;
+  edited=false;
+  sourceName=name;
+  $('filename').textContent=name||'파일 선택';
+  $('dropHint').textContent=name?' · 파일 변경':' 또는 여기에 끌어놓기';
+  memo.value=value;
+  $('blank').hidden=false;
+  $('result').replaceChildren();
+  $('result').hidden=$('copy').disabled=$('save').disabled=true;
+  say('');
+  sync();
+}
+$('example').onclick=()=>replaceText(`개강 총회는 3월 6일 오후 6시로 확정!
+지민이 금요일까지 강의실 예약
+신입생들끼리 어색할 수 있음
+익명 질문함을 만들어 보면 어떨까?
+예산은 아직 미정
+종빈은 수요일까지 공지 작성
+간식 제공 가능할지?
+지민이 금요일까지 강의실 예약`);
+$('reset').onclick=()=>replaceText('');
+$('open').onclick=()=>$('file').click();
+async function loadFiles(files){
+  if(!files.length)return;
+  if(files.length!==1)return warn('파일을 한 번에 하나씩 올려 주세요.');
+  const f=files[0];
+  if(!/\.(txt|md)$/i.test(f.name) || f.size>200000)return warn('200KB 이하의 TXT 또는 MD 파일을 선택하세요.');
+  try{
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    const bom=bytes[0]*256+bytes[1];
+    const encoding=bom===0xfffe?'utf-16le':bom===0xfeff?'utf-16be':'utf-8';
+    let text;
+    try{text=new TextDecoder(encoding,{fatal:true}).decode(bytes)}
+    catch{text=new TextDecoder('euc-kr',{fatal:true}).decode(bytes)}
+    text=text.replace(/\r\n?/g,'\n');
+    if(!text.trim()||text.length>50000||text.includes('\0'))return warn('1~50,000자의 일반 텍스트를 선택하세요.');
+    replaceText(text,f.name);
+  }catch{warn('파일을 읽을 수 없습니다. UTF-8로 저장한 뒤 다시 시도하세요.')}
+}
+$('file').onchange=e=>{
+  const files=Array.from(e.target.files);
+  e.target.value='';
+  return loadFiles(files);
+};
+document.addEventListener('dragover',e=>{
+  if(!Array.from(e.dataTransfer.types).includes('Files'))return;
+  e.preventDefault();
+  $('source').classList.add('drag');
+});
+document.addEventListener('dragleave',e=>{
+  if(!e.relatedTarget)$('source').classList.remove('drag');
+});
+document.addEventListener('drop',e=>{
+  $('source').classList.remove('drag');
+  if(!e.dataTransfer.files.length)return;
+  e.preventDefault();
+  return loadFiles(e.dataTransfer.files);
+});
+function fit(field){
+  field.style.height='auto';
+  field.style.height=Math.min(340,field.scrollHeight+4)+'px';
+}
+$('go').onclick=()=>{
+  if(edited&&!confirm('수정한 결과를 새 정리 내용으로 바꿀까요?'))return;
+  const data=organize(memo.value);
+  if(!data[0][1].length)return warn('정리할 문장을 입력하세요.');
+  original=memo.value;
+  edited=false;
+  warn('');
+  const area=$('result');
+  area.replaceChildren();
+  data.forEach(([name,items],i)=>{
+    const label=document.createElement('label'),field=document.createElement('textarea');
+    label.textContent=name;
+    label.htmlFor=field.id='group'+i;
+    field.placeholder='항목 추가';
+    field.value=items.map(s=>'• '+s).join('\n');
+    field.rows=1;
+    field.oninput=()=>{edited=true;fit(field)};
+    area.append(label,field);
+  });
+  $('blank').hidden=true;
+  area.hidden=$('copy').disabled=$('save').disabled=false;
+  for(const field of area.querySelectorAll('textarea'))fit(field);
+  area.scrollTop=0;
+  say('정리가 끝났어요. 각 항목을 직접 수정한 후 저장하세요.');
+  if(innerWidth<=790)$('out').scrollIntoView({behavior:'smooth'});
+};
+function output(){
+  return [...$('result').querySelectorAll('textarea')].filter(f=>f.value.trim()).map(f=>'['+f.labels[0].textContent+']\n'+f.value.trim()).join('\n\n');
+}
+$('copy').onclick=async()=>{
+  if(!output())return say('복사할 내용이 없어요.');
+  try{await navigator.clipboard.writeText(output());say('회의록을 복사했습니다.')}
+  catch{say('복사가 차단됐어요. TXT 저장을 이용하세요.')}
+};
+$('save').onclick=()=>{
+  if(!output())return say('저장할 내용이 없어요.');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff',output().replace(/\n/g,'\r\n')],{type:'text/plain;charset=utf-8'}));
+  a.download=sourceName?sourceName.replace(/\.[^.]+$/,'')+'_정리.txt':'회의록.txt';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+sync();
+</script>
+</body></html>
