@@ -244,7 +244,6 @@ const MemoSummary=(()=>{
       }
     }
   }
-  const refs=r=>r.ids.slice(0,4).map(id=>'[L'+id+']').join(' ');
   function shortText(r){
     let s=r.text;
     if(uncertain.test(s)||/^(제안|예시|선택 가능)$/.test(r.k))return s;
@@ -321,10 +320,10 @@ const MemoSummary=(()=>{
         return n+((last-44032)%28?'을':'를')+' '+v+'한다';
       });
   }
-  function makeSummary(picks){
+  function makeSummary(picks,tone){
     const blocks=[];
     for(const r of picks){
-      const s=sentence(r).replace(/\s+\./g,'.');
+      const s=(tone==='brief'?shortText(r):sentence(r)).replace(/\s+\./g,'.');
       const prev=blocks.at(-1);
       const natural=/[다됨임]$/.test(s);
       const sameKind=prev&&prev.k===r.k&&/^(?:결정|기록|할 일|조건)$/.test(r.k);
@@ -340,11 +339,19 @@ const MemoSummary=(()=>{
     }
     return blocks.map(x=>x.text);
   }
-  function summarize(raw,level='normal'){
+  function summarize(raw,level='normal',preferences={}){
     const {title,rows}=parse(raw);
     if(!rows.length)return title?'# '+title:'';
     resolve(rows);
     rank(rows,title);
+    for(const r of rows){
+      const bias=preferences.boost?.[r.k];
+      if(Number.isFinite(bias))r.score+=bias;
+      if(preferences.terms){
+        const adjustment=r.tokens.reduce((n,t)=>n+(preferences.terms.get(t)||0),0);
+        r.score+=Math.max(-0.85,Math.min(0.85,adjustment));
+      }
+    }
     const picks=choose(rows,level);
     // Reconnect adjacent fragments of the same task before summarizing.
     const joined=[];
@@ -359,11 +366,10 @@ const MemoSummary=(()=>{
       joined.push({...left,text:left.text+' / '+right.text});
       used.add(left);used.add(right);
     }
-    const summary=makeSummary(joined);
+    const summary=makeSummary(joined,preferences.tone);
     const lines=['# '+(title||'메모 정리'),'','## 핵심 요약',...summary.map(s=>'- '+s)];
     if(level==='short'||(rows.length===1&&!rows[0].topic&&rows[0].text.length<85&&level!=='long')){
       if(rows.length===1&&rows[0].topic)lines[3]='- '+rows[0].topic+' · '+summary[0];
-      lines.push('','## 원문 근거',picks.map(refs).join(' '));
       return lines.join('\n');
     }
 
@@ -385,7 +391,7 @@ const MemoSummary=(()=>{
       }
       for(const r of seq){
         const badge=withKind&&r.k!=='기록'?r.k+' · ':'';
-        lines.push('- '+badge+r.text+' '+refs(r));
+        lines.push('- '+badge+r.text);
       }
     };
     const header=name=>lines.push('','## '+name);
@@ -409,6 +415,6 @@ const MemoSummary=(()=>{
     }
     return lines.join('\n');
   }
-  return {summarize,parse,resolve};
+  return {summarize,parse,resolve,words};
 })();
 if(typeof module!=='undefined')module.exports=MemoSummary;

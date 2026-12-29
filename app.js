@@ -16,6 +16,7 @@ function sync(){
   $('go').disabled=!memo.value.trim() || length>50000;
   $('reset').disabled=!length && original===null && !sourceName;
   warn(length>50000?'메모가 너무 깁니다. 50,000자 이하로 나눠 주세요.':'');
+  $('personal').disabled=!isSummary();
   $('aiOptions').hidden=$('context').hidden=!isProject();
   $('summarySettings').hidden=!isSummary();
   $('ask').disabled=$('go').disabled;
@@ -31,6 +32,7 @@ $('depth').onchange=()=>{
 };
 function replaceText(value,name=''){
   if((memo.value || original!==null) && !confirm('기존 메모와 정리 결과를 지우고 바꿀까요?')) return;
+  currentRecord=null;$('feedbackBar').hidden=true;
   original=null;
   edited=false;
   pending?.abort();
@@ -137,6 +139,7 @@ function meeting(){
   area.hidden=$('copy').disabled=$('save').disabled=false;
   for(const field of area.querySelectorAll('textarea'))fit(field);
   area.scrollTop=0;
+  remember('meeting','간단 회의록');
   say('정리가 끝났어요. 각 항목을 직접 수정한 후 저장하세요.');
   if(innerWidth<=790)$('out').scrollIntoView({behavior:'smooth'});
 };
@@ -146,7 +149,7 @@ function meetingText(){
 
 function render(){
   const area=$('preview');
-  const sourceLines=original.split('\n');
+
   area.replaceChildren();
   for(const line of $('editor').value.split(/\r?\n/)){
     if(!line.trim())continue;
@@ -160,17 +163,9 @@ function render(){
       el.append(badge);
       body=body.slice(tag[0].length);
     }
-    for(const s of body.split(/(\[L\d+\])/)){
-      const ref=s.match(/^\[L(\d+)\]$/);
-      const part=document.createElement(ref?'button':'span');
-      if(ref){
-        const line=sourceLines[Number(ref[1])-1];
-        part.title=line||'일치하는 원문 줄이 없습니다';
-        part.onclick=()=>say(s+' '+(line||'해당 줄이 없습니다. 출처를 확인하세요.'));
-      }
-      part.textContent=s;
-      el.append(part);
-    }
+    const part=document.createElement('span');
+    part.textContent=body;
+    el.append(part);
     area.append(el);
   }
   area.scrollTop=0;
@@ -186,7 +181,7 @@ function selectTab(id){
   $('promptView').hidden=id!=='prompt';
   if(id==='view')render();
   if(id==='prompt')$('full').value=aiText();
-  say(engine+' · '+(id==='prompt'?'원문 포함 여부를 확인하고 복사해 개발 AI에 붙여넣으세요.':id==='view'?'[L숫자]는 원문 줄 번호입니다. 누르면 해당 문장을 볼 수 있어요.':'수정한 내용이 복사와 저장에 반영됩니다.'));
+  say(engine+' · '+(id==='prompt'?'원문 포함 여부를 확인하고 복사해 개발 AI에 붙여넣으세요.':id==='view'?'필요한 부분을 편집하고 평가해 보세요.':'수정한 내용이 복사와 저장에 반영됩니다.'));
 }
 for(const id of ['view','edit','prompt'])$(id).onclick=()=>selectTab(id);
 $('editor').oninput=()=>{edited=true};
@@ -205,6 +200,7 @@ function display(text,name,summary=false){
   $('editor').value=text;
   warn('');
   selectTab('view');
+  remember(summary?'summary':'project',name);
   if(innerWidth<=790)$('out').scrollIntoView({behavior:'smooth'});
 }
 function allowReplace(){
@@ -214,9 +210,11 @@ $('go').onclick=()=>{
   if(!allowReplace())return;
   pending?.abort();
   if(isSummary()){
-    const text=MemoSummary.summarize(memo.value,$('depth').value||'normal');
+    const level=$('depth').value||'normal';
+    const preference=$('personal').checked?GalpiHistory.preferences(book.rows,memo.value,level,MemoSummary.words):{};
+    const text=preference.exact||MemoSummary.summarize(memo.value,level,preference);
     if(!text)return warn('요약할 문장을 입력하세요.');
-    display(text,'메모 요약',true);
+    display(text,preference.exact?'저장한 수정본':preference.adapted?'맞춤 요약':'메모 요약',true);
     return;
   }
   if(!isProject())return meeting();
@@ -301,7 +299,7 @@ $('ai').onclick=async()=>{
     if(!response.ok||!result.plan)throw Error(result.error||'응답을 확인하지 못했습니다.');
     if(memo.value!==text||context!==$('context').value||!isProject())return warn('입력이 변경되어 이전 응답을 적용하지 않았습니다.');
     if(edited&&!allowReplace())return;
-    display(result.plan,provider+' 심층 정리');
+    display(result.plan.replace(/[ \t]*\[L\d+(?:[-–, ]+L?\d+)*\]/gi,''),provider+' 심층 정리');
   }catch(err){
     if(!ctrl.signal.aborted)warn('심층 정리 실패 · '+err.message+' 기본 정리나 외부 AI용 복사를 사용할 수 있어요.');
   }finally{
@@ -310,5 +308,151 @@ $('ai').onclick=async()=>{
     $('ai').disabled=$('go').disabled;
   }
 };
+
+const local=(()=>{try{return localStorage}catch{return null}})();
+const book=GalpiHistory.store(local);
+let currentRecord=null, reviewRecord=null, score=0,baseline='',reviewingCurrent=false;
+const vault=$('vault');
+const scoreButtons=Array.from({length:5},(_,i)=>$('point'+(i+1)));
+function pref(id){
+  try{$(id).checked=local?.getItem('galpi.'+id)!=='off'}catch{$(id).checked=true}
+  $(id).onchange=()=>{
+    try{local.setItem('galpi.'+id,$(id).checked?'on':'off')}
+    catch{$('vaultNote').textContent='이 설정은 현재 탭에만 적용됩니다.'}
+  };
+}
+pref('personal');pref('autoKeep');
+if(book.blocked){
+  $('autoKeep').checked=false;
+  $('autoKeep').disabled=true;
+  $('vaultNote').textContent='보관함을 사용할 수 없습니다. 브라우저 저장 권한을 확인해 주세요.';
+}
+const currentResult=()=>!$('result').hidden?meetingText():$('editor').value.trim();
+const when=r=>new Date(r.created).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'});
+function countRecords(){
+  $('historyCount').textContent=String(book.rows.length);
+  if(!currentRecord)return;
+  const r=book.rows.find(row=>row.id===currentRecord.id);
+  $('recordState').textContent=r?'보관됨 · '+(r.rating?r.rating+'점':'미평가'):'보관하지 않은 결과';
+  $('reviewBtn').textContent=r?(r.rating?'평가 수정':'결과 평가하기'):'보관하고 평가하기';
+}
+function remember(mode,name){
+  $('feedbackBar').hidden=false;
+  const result=currentResult();
+  if(!result){$('feedbackBar').hidden=true;return}
+  currentRecord=GalpiHistory.make({mode,input:original,context:mode==='project'?originalContext:'',
+    depth:mode==='summary'?$('depth').value||'normal':'',engine:name,result});
+  countRecords();
+  if(!$('autoKeep').checked)return;
+  try{book.save(currentRecord);countRecords()}
+  catch(err){$('recordState').textContent=err.message}
+}
+function records(){
+  const term=$('query').value.trim().toLowerCase();
+  const filter=$('filterScore').value||'all';
+  const selected=book.rows.filter(r=>(filter==='all'||String(r.rating)===filter)&&
+    (!term||[r.input,r.context,r.comment,r.correction,r.result].some(s=>s.toLowerCase().includes(term))));
+  const rated=book.rows.filter(r=>r.rating);
+  $('stats').textContent='총 '+book.rows.length+'건 · 미평가 '+(book.rows.length-rated.length)+'건'+
+    (rated.length?' · 평균 '+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1)+'점':'');
+  $('backup').disabled=$('clearVault').disabled=!book.rows.length;
+  $('exportRated').disabled=!rated.length;
+  const area=$('items');
+  area.replaceChildren();
+  if(!selected.length){
+    const msg=document.createElement('p');
+    msg.textContent=book.blocked?'저장소에 접근할 수 없습니다.':book.rows.length?'일치하는 기록이 없어요.':'메모를 정리하면 원문과 첫 결과가 여기에 쌓여요.';
+    area.append(msg);
+  }
+  for(const r of selected){
+    const btn=document.createElement('button');
+    for(const [type,value] of [['b',r.input.trim().split('\n')[0].slice(0,80)],['small',when(r)+' · '+GalpiHistory.modes[r.mode]],['span',r.rating?'★ '+r.rating:'미평가']]){
+      const el=document.createElement(type);el.textContent=value;btn.append(el);
+    }
+    btn.onclick=()=>openReview(r,false);
+    area.append(btn);
+  }
+}
+const notifyBook=msg=>$('vaultStatus').textContent=msg;
+function listRecords(message=''){
+  reviewRecord=null;
+  $('vaultHeading').textContent='피드백 보관함';
+  $('review').hidden=true;$('records').hidden=false;
+  countRecords();records();notifyBook(message);
+  if(!vault.open)vault.showModal();
+  vault.scrollTop=0;
+}
+function setScore(n){
+  score=n;
+  scoreButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i+1===score)));
+}
+scoreButtons.forEach((button,i)=>button.onclick=()=>setScore(score===i+1?0:i+1));
+const formState=()=>JSON.stringify([score,$('intent').value,$('ideal').value,$('preferredFocus').value,$('preferredTone').value]);
+function safeExit(){return !reviewRecord||baseline===formState()||confirm('저장하지 않은 피드백을 버릴까요?')}
+function openReview(r,fromResult){
+  reviewRecord=r;
+  reviewingCurrent=fromResult;
+  $('records').hidden=true;$('review').hidden=false;
+  $('vaultHeading').textContent='결과 평가';
+  $('recordDate').textContent=when(r)+' · '+GalpiHistory.modes[r.mode];
+  $('recordRaw').textContent=r.input+(r.context?'\n\n추가 조건\n'+r.context:'');
+  $('recordOutput').textContent=r.result;
+  $('deleteOne').hidden=!book.rows.some(item=>item.id===r.id);
+  setScore(r.rating);$('intent').value=r.comment;
+  $('preferredTone').value=r.tone;$('preferredFocus').value=r.focus;
+  $('preferredTone').disabled=$('preferredFocus').disabled=r.mode!=='summary';
+  $('learnHint').textContent=r.mode==='summary'?'점수는 겹치는 단어의 우선순위에 영향을 줍니다. 선택한 말투와 중요 항목도 다음 요약에 반영됩니다. 수정본은 같은 원문과 분량에서만 다시 사용합니다. 의견은 분석용으로 보관합니다.':'이 방식에서는 점수와 의견, 수정본을 기록만 합니다. 자동 반영은 메모 요약에서 지원합니다.';
+  $('ideal').value=fromResult&&edited&&currentResult()!==r.result?currentResult():r.correction;
+  baseline=formState();notifyBook('');
+  if(!vault.open)vault.showModal();
+  vault.scrollTop=0;
+}
+$('reviewBtn').onclick=()=>{if(currentRecord)openReview(currentRecord,true)};
+$('historyBtn').onclick=()=>listRecords();
+$('closeVault').onclick=()=>{if(safeExit())vault.close()};
+vault.oncancel=e=>{if(!safeExit())e.preventDefault()};
+$('backList').onclick=()=>{if(safeExit())listRecords()};
+$('query').oninput=records;$('filterScore').onchange=records;
+$('commitReview').onclick=()=>{
+  const next={...reviewRecord,rating:score,tone:$('preferredTone').value,focus:$('preferredFocus').value,
+    comment:$('intent').value.trim(),correction:$('ideal').value.trim(),updated:new Date().toISOString()};
+  try{
+    book.save(next);
+    if(currentRecord?.id===next.id)currentRecord=next;
+    countRecords();
+    if(reviewingCurrent){reviewRecord=null;vault.close();say('보관함에 저장했습니다.')}
+    else listRecords('피드백을 저장했습니다.');
+  }catch(err){notifyBook(err.message)}
+};
+$('deleteOne').onclick=()=>{
+  if(!confirm('이 메모와 결과, 피드백을 보관함에서 삭제할까요?'))return;
+  try{
+    book.remove(reviewRecord.id);
+    if(currentRecord?.id===reviewRecord.id){currentRecord=null;$('feedbackBar').hidden=true}
+    listRecords('기록을 삭제했습니다.');
+  }catch(err){notifyBook(err.message)}
+};
+$('clearVault').onclick=()=>{
+  if(!confirm('검색 결과와 관계없이 보관함의 전체 '+book.rows.length+'건을 삭제할까요? 백업이 없으면 복구할 수 없습니다.'))return;
+  try{book.clear();currentRecord=null;$('feedbackBar').hidden=true;listRecords('기록을 모두 삭제했습니다.')}
+  catch(err){notifyBook(err.message)}
+};
+$('backup').onclick=()=>download(book.backup(),'Galpi-backup.json');
+$('exportRated').onclick=()=>download(book.rated(),'Galpi-ratings.jsonl');
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(file.size>16000000)return notifyBook('16MB 이하의 갈피 백업 파일을 선택해 주세요.');
+  try{
+    const imported=GalpiHistory.unpack(await file.text());
+    if(!confirm(imported.length+'건을 불러올까요? 같은 ID는 최근에 수정한 기록만 남깁니다.'))return;
+    book.merge(imported);
+    if(currentRecord)currentRecord=book.rows.find(r=>r.id===currentRecord.id)||currentRecord;
+    listRecords('기록을 불러왔습니다.');
+  }catch(err){notifyBook(err instanceof SyntaxError?'올바른 JSON 백업을 선택하세요.':err.message)}
+};
+countRecords();
+
 sync();
 detect();

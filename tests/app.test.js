@@ -4,19 +4,19 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function setup(html) {
+function setup(html,localStorage) {
   const events = {}, dom = {}, downloads = {};
   function element(){
     return {setAttribute(k,v){this[k]=v},value:'',children:[],style:{},classList:{remove(){},add(){}},
       replaceChildren(){this.children=[]},
       append(label,field){if(field)field.labels=[label];this.children.push(field||label)},
       querySelectorAll(){return this.children},
-      click(){downloads.name=this.download},remove(){}};
+      showModal(){this.open=true},close(){this.open=false},click(){downloads.name=this.download},remove(){}};
   }
   for(const [,id] of html.matchAll(/id="(.*?)"/g))dom[id]=element();
   const document={getElementById:id=>dom[id],createElement:element,
     addEventListener:(k,fn)=>events[k]=fn,body:{append(){}}};
-  const ctx=vm.createContext({document,innerWidth:1300,confirm:()=>true,Blob,TextDecoder,
+  const ctx=vm.createContext({document,localStorage,innerWidth:1300,confirm:()=>true,Blob,TextDecoder,
     setTimeout(){},URL:{createObjectURL(blob){downloads.blob=blob;return 'blob:test'}}});
   for(const [,src,code] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g))
     vm.runInContext(src?fs.readFileSync(path.join(__dirname,'..',src),'utf8'):code,ctx);
@@ -104,4 +104,47 @@ test('메모 요약은 AI 전송과 실행 지시서 없이 편집·저장된다
   dom.mode.value='project';dom.mode.onchange();
   dom.go.onclick();
   assert.equal(dom.prompt.hidden,false);
+});
+
+test('브라우저 재시작, 사후 채점, 수정본 반영과 해제, 데이터 내보내기',async()=>{
+  const data=new Map();
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const run=dom=>{
+    dom.mode.value='summary';dom.depth.value='normal';
+    dom.memo.value='회의록\n금요일까지 자료 공유\n예산은 미정';
+    dom.memo.oninput();dom.go.onclick();
+  };
+  const {dom,downloads}=setup(html,storage);
+  run(dom);
+  assert.equal(dom.historyCount.textContent,'1');
+  assert.doesNotMatch(dom.editor.value,/\[L\d+\]|원문 근거/);
+  const first=dom.editor.value;
+  const reopened=setup(html,storage);
+  const ui=reopened.dom;
+  ui.historyBtn.onclick();
+  assert.equal(ui.items.children.length,1);
+  ui.items.children[0].onclick();
+  assert.equal(ui.recordOutput.textContent,first);
+  ui.point2.onclick();ui.intent.value='기한이 중요함';ui.ideal.value='금요일까지 자료 공유하기';
+  ui.preferredTone.value='brief';ui.preferredFocus.value='할 일';ui.commitReview.onclick();
+  ui.exportRated.onclick();
+  assert.equal(reopened.downloads.name,'Galpi-ratings.jsonl');
+  const saved=JSON.parse(await reopened.downloads.blob.text());
+  assert.equal(saved.rating,2);assert.equal(saved.comment,'기한이 중요함');
+  assert.equal(saved.input,dom.memo.value);
+  assert.equal(saved.result,first);
+  ui.backup.onclick();
+  const backup=reopened.downloads.blob;
+  ui.closeVault.onclick();
+  ui.autoKeep.checked=false;
+  run(ui);assert.equal(ui.editor.value,saved.correction);
+  ui.personal.checked=false;
+  run(ui);assert.equal(ui.editor.value,first);
+  assert.equal(ui.historyCount.textContent,'1');
+  ui.historyBtn.onclick();ui.clearVault.onclick();
+  assert.equal(ui.historyCount.textContent,'0');
+  await ui.importFile.onchange({target:{files:[backup]}});
+  assert.equal(ui.historyCount.textContent,'1');
+  ui.items.children[0].onclick();ui.deleteOne.onclick();
+  assert.equal(ui.historyCount.textContent,'0');
 });
