@@ -1,0 +1,38 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f3;color:#202f2a;font:15px/1.6 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.035em}
+header{background:white;border-bottom:1px solid #e2e6df}
+nav,main{width:min(1140px,92%);margin:auto}
+nav,strong,.bar,footer{display:flex;align-items:center;gap:9px}
+nav{height:74px;color:#68776e}
+strong{color:#204d41;font-size:23px;margin-right:9px}
+nav span{border-left:1px solid #ddd;padding-left:18px;font-size:14px}
+small{color:#68776e;font-size:13px}
+nav small{margin-left:auto;color:#306451}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:-.06em;margin:44px 0 3px}
+p{margin:0 0 28px;color:#617068}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section{background:white;border:1px solid #dfe5df;border-radius:20px;box-shadow:0 4px 15px #26352106;min-width:0;display:flex;flex-direction:column}
+.bar,footer{padding:18px 22px}
+.bar{border-bottom:1px solid #edf0eb}
+h2,footer small{margin:0 auto 0 0}
+h2{font-size:18px}
+button{cursor:pointer;color:#354b42;font:inherit;font-weight:600;font-size:13px;background:white;border:1px solid #dde4de;border-radius:9px;padding:7px 13px;letter-spacing:inherit}
+button:hover:enabled{background:#edf4eb}
+button:disabled{opacity:.48;cursor:default}
+#reset,#example{border:none;color:#487161}
+#go{background:#235948;color:white;font-size:15px;padding:12px 20px}
+#go:hover:enabled{background:#163e31}
+textarea{font:inherit;letter-spacing:inherit;line-height:1.9;color:inherit;resize:vertical;width:100%;padding:9px;border:1px solid transparent;border-radius:9px}
+textarea:focus{outline:2px solid #85af9e}
+textarea::placeholder{color:#88958f}
+#memo{padding:22px;min-height:360px;height:43vh;flex:1;resize:none;outline-offset:-3px}
+footer{border-top:1px solid #edf0eb}
+#blank{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-height:290px}
+#blank b{margin-top:10px;font-size:17px}
+#result{padding:18px;overflow:auto;height:calc(max(360px,43vh) + 87px)}
+#result label{display:block;font-weight:bold;margin:10px 8px 2px;color:#285848}
+#result textarea{font-size:14px;display:block;background:#f7f9f7}
+#result textarea:first-of-type{background:#eff6e2}
+#status{font-size:13px;margin-top:18px}
+[hidden]{display:none!important}
+@media(max-width:800px){.panels{grid-template-columns:1fr}nav span{display:none}h1{margin-top:24px}.bar,footer{padding:14px;gap:4px}button{padding:7px 9px}#memo{min-height:270px}#go{padding:10px}#result{height:auto}h2{font-size:16px}}

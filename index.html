@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈피 · 회의 메모 정리</title>
+<link rel="stylesheet" href="style.css">
+<header><nav><strong><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#26584b"/><path d="M10 7h12v18l-6-4-6 4Z" fill="#e3f5ac"/><path d="M13 12h6m-6 4h4" stroke="#26584b" stroke-width="1.8"/></svg>갈피</strong><span>회의 메모 정리</span><small>●　내 기기에서만 처리</small></nav></header>
+<main>
+<h1>흩어진 메모를 한눈에</h1>
+<p>메모를 붙여넣거나 파일을 열면 핵심 문장과 다음 할 일을 정리해 드려요.</p>
+<div class="panels">
+<section>
+<div class="bar"><h2>원본 메모</h2><button id="example">예시 넣기</button><button id="open">파일 열기</button><input type="file" hidden id="file" accept=".txt,.md"></div>
+<textarea id="memo" aria-label="원본 메모" placeholder="회의 중 적어 둔 내용을 여기에 붙여넣으세요.&#10;생각 하나에 한 줄씩 적으면 더 정확해요.&#10;&#10;예)&#10;개강 총회는 3월 6일로 확정&#10;지민이 금요일까지 강의실 예약&#10;익명 질문함도 만들어 보면 어떨까?" maxlength="50000"></textarea>
+<footer><small id="count">0 / 50,000자</small><button id="reset">비우기</button><button id="go" disabled>메모 정리하기　→</button></footer>
+</section>
+<section><div class="bar"><h2>정리한 회의록</h2><button id="copy" disabled>복사</button><button id="save" disabled>저장 ↓</button></div>
+<div id="blank"><svg viewBox="0 0 160 125" width="155" aria-hidden="true"><circle cx="80" cy="63" r="59" fill="#eef4eb"/><g stroke="#34715d" stroke-width="2" stroke-linejoin="round"><rect x="38" y="25" width="68" height="84" rx="7" transform="rotate(-12 72 67)" fill="#d8edb5"/><rect x="53" y="17" width="68" height="88" rx="7" fill="#fff"/><path d="M68 36h26M68 50h38M68 60h32M68 70h23" stroke-linecap="round"/><circle cx="111" cy="91" r="17" fill="#28604e"/><path d="m103 91 6 6 10-12" stroke="white" fill="none"/><path d="m31 28 3 9 8 3-8 3-3 9-3-9-8-3 8-3Z" fill="#fff"/></g></svg><b>정리한 내용이 여기에 표시돼요</b><small>결정 사항 · 할 일 · 아이디어 · 확인 필요</small></div>
+<div id="result" hidden></div>
+</section></div>
+<p id="status" role="status">한국어 표현을 기준으로 분류합니다. 창을 닫기 전에 결과를 저장하세요.</p>
+</main>
+<script src="organize.js"></script><script src="app.js"></script>
+</html>
