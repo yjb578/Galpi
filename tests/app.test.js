@@ -57,6 +57,7 @@ test('메모장 파일 선택과 끌어놓기, 오류 시 원본 유지',async()
 
 test('실행 계획 편집 후 AI용 MD 저장, 대조용 원문 제외',async()=>{
   const {dom,downloads}=setup(html);
+  dom.mode.value='project';
   dom.memo.value='기능 2: 제목 검색\n원문에만 있는 줄';
   dom.context.value='Python';
   dom.include.checked=true;
@@ -78,4 +79,29 @@ test('실행 계획 편집 후 AI용 MD 저장, 대조용 원문 제외',async()
   assert.doesNotMatch(content,/원문에만 있는 줄/);
   dom.reset.onclick();
   assert.equal(dom.save.disabled,true);
+});
+
+test('메모 요약은 AI 전송과 실행 지시서 없이 편집·저장된다',async()=>{
+  const {dom,downloads}=setup(html);
+  dom.mode.value='summary';
+  dom.depth.value='normal';
+  dom.memo.value='행사 회의\n행사 일정은 3월 1일 확정\n행사 일정은 3월 2일로 변경\n간식은 아직 미정';
+  dom.memo.oninput();
+  dom.go.onclick();
+  assert.equal(dom.actions.hidden,true);
+  assert.equal(dom.prompt.hidden,true);
+  assert.equal(dom.aiOptions.hidden,true);
+  assert.match(dom.editor.value,/## 핵심 요약/);
+  assert.doesNotMatch(dom.editor.value,/구현 제안|검증 제안|작업 명세/);
+  dom.depth.value='short';dom.depth.onchange();
+  assert.doesNotMatch(dom.editor.value,/3월 1일/);
+  dom.edit.onclick();
+  dom.editor.value+=' 검토함';
+  dom.editor.oninput();
+  dom.save.onclick();
+  assert.equal(downloads.name,'메모요약.txt');
+  assert.match(await downloads.blob.text(),/검토함/);
+  dom.mode.value='project';dom.mode.onchange();
+  dom.go.onclick();
+  assert.equal(dom.prompt.hidden,false);
 });

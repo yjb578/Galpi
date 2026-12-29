@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>갈피 · 프로젝트 실행 계획</title>
+<title>갈피 · 메모 요약과 정리</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,8 +12,8 @@
 <span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg><span id="privacy">기본 정리는 내 기기에서만</span></span>
 </nav></header>
 <main>
-<h1>메모에서 실행 계획까지</h1>
-<p>조건과 제안을 구분하고, 작업별 구현 방법과 검증 기준을 AI에게 전달하세요.</p>
+<h1>메모 요약과 정리</h1>
+<p>수업이나 회의 메모를 넣으면 핵심을 먼저 요약하고, 관련 내용을 묶어 정리해요.</p>
 <div class="panels">
 <section id="source">
 <div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/></svg>원본 메모</h2><button id="example">예시 불러오기</button></div>
@@ -25,12 +25,13 @@
 <div class="line"><small id="count">0 / 50,000자</small><button id="reset">비우기</button></div></div>
 <div class="settings">
 <label for="mode">정리 방식</label>
-<select id="mode"><option value="project">프로젝트 실행 계획</option><option value="meeting">간단 회의록</option></select>
+<select id="mode"><option value="summary" selected>메모 요약·정리</option><option value="project">프로젝트 실행 계획</option><option value="meeting">간단 회의록</option></select>
 </div>
-<input type="text" id="context" aria-label="추가 조건" placeholder="추가 조건 (선택)  예) Python 사용, 기존 파일 유지" maxlength="2000">
+<div class="settings" id="summarySettings"><label for="depth">요약 분량</label><select id="depth"><option value="short">짧게 · 핵심만</option><option value="normal" selected>기본 · 요약과 항목별 정리</option><option value="long">자세히 · 요약에 더 많은 요점 포함</option></select></div>
+<input type="text" hidden id="context" aria-label="추가 조건" placeholder="추가 조건 (선택)  예) Python 사용, 기존 파일 유지" maxlength="2000">
 <div id="error" role="alert" hidden></div>
 <button id="go" disabled><svg viewBox="0 0 24 24"><path d="M10 3c.8 6 2 8 8 9-6 1-7.2 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5"/></svg>정리하기</button>
-<div id="aiOptions">
+<div id="aiOptions" hidden>
 <button id="ai" hidden disabled>AI로 심층 정리</button>
 <button id="ask" disabled>외부 AI용 분석 요청 복사</button>
 <small id="aiNote">API 키 없이 사용하려면 분석 요청을 복사해 ChatGPT에 붙여넣으세요. 복사할 내용에 원문이 포함돼요.</small>
@@ -50,18 +51,18 @@
 <path d="M128 18h15v26l-7.5-5-7.5 5Z" fill="#52a087"/></g>
 <circle cx="148" cy="111" r="25" fill="#166652" stroke="#fff" stroke-width="4"/><path d="m138 111 7 7 13-15" fill="none" stroke="#e0feb9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M35 34q1 10 11 11-10 1-11 11-2-10-11-11 9-1 11-11M179 53q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="#75ba9e"/><circle cx="55" cy="25" r="3" fill="#b3dc87"/></svg>
-<b>작업별 실행 계획이 여기에 표시돼요</b>
-<span>정리한 내용을 검토하고 <b>AI 지시서</b>를 선택하면<br>다른 AI에 바로 전달할 문서가 만들어져요.</span>
+<b>요약한 내용이 여기에 표시돼요</b>
+<span>입력한 메모의 요점을 확인하고<br>원문과 대조하면서 수정할 수 있어요.</span>
 </div>
 <div id="result" hidden></div>
 <div id="brief" hidden>
 <article id="preview"></article>
-<textarea id="editor" aria-label="실행 계획 수정" hidden></textarea>
+<textarea id="editor" aria-label="정리 결과 수정" hidden></textarea>
 <div id="promptView" hidden><label><input type="checkbox" id="include" checked> 대조용 원문 포함</label><textarea id="full" aria-label="전달할 AI 작업 지시서" readonly></textarea></div>
 </div>
 <div id="actions" hidden><button id="toAI">AI 지시서 복사</button><button id="toFile">지시서 저장</button></div><div id="status" role="status" hidden></div>
 </section></div>
-<p class="foot">기본 정리는 한국어 규칙 기반 초안입니다. 제안과 원문을 대조한 후 저장하세요. 새로고침하면 내용이 사라집니다.</p>
+<p class="foot">메모 요약은 이 기기에서 처리됩니다. 중요한 수치나 조건은 원문과 대조해 주세요. 새로고침하면 내용이 사라집니다.</p>
 </main>
-<script src="organize.js"></script><script src="plan.js"></script><script src="app.js"></script>
+<script src="summary.js"></script><script src="organize.js"></script><script src="plan.js"></script><script src="app.js"></script>
 </body></html>

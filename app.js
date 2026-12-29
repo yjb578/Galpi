@@ -1,7 +1,9 @@
 const $ = id => document.getElementById(id);
 const memo = $('memo');
 let original = null, edited = false, sourceName = '', originalContext = '', active='view', provider='', pending=null, engine='';
-const isProject=()=>$('mode').value!=='meeting';
+const isProject=()=>$('mode').value==='project';
+const isSummary=()=>$('mode').value==='summary';
+let summaryResult=false;
 function show(id,message){
   $(id).textContent = message;
   $(id).hidden = !message;
@@ -15,6 +17,7 @@ function sync(){
   $('reset').disabled=!length && original===null && !sourceName;
   warn(length>50000?'메모가 너무 깁니다. 50,000자 이하로 나눠 주세요.':'');
   $('aiOptions').hidden=$('context').hidden=!isProject();
+  $('summarySettings').hidden=!isSummary();
   $('ask').disabled=$('go').disabled;
   $('ai').disabled=$('go').disabled&&!pending;
   if(original!==null) say(original===memo.value&&originalContext===$('context').value?'필요한 부분을 직접 수정한 후 저장하세요.':'원본이 바뀌었어요. 다시 정리하기 전까지는 이전 결과가 저장됩니다.');
@@ -22,6 +25,10 @@ function sync(){
 memo.oninput=sync;
 $('context').oninput=sync;
 $('mode').onchange=sync;
+$('depth').onchange=()=>{
+  if(isSummary()&&summaryResult&&original===memo.value&&!edited)$('go').onclick();
+  else if(edited)say('수정한 내용을 유지했어요. 분량을 바꾸려면 정리하기를 다시 누르세요.');
+};
 function replaceText(value,name=''){
   if((memo.value || original!==null) && !confirm('기존 메모와 정리 결과를 지우고 바꿀까요?')) return;
   original=null;
@@ -49,7 +56,16 @@ const sampleProject=`학과 자료실 프로젝트
 기능 3: 다운로드
 로그인은 이번 버전에서 제외
 발표 자료와 소스 코드 제출`;
-$('example').onclick=()=>replaceText(isProject()?sampleProject:`개강 총회는 3월 6일로 확정
+const sampleSummary=`개강총회 준비 회의
+총회 일정은 3월 6일로 확정.
+강의실 대여 때문에 일정 조정 필요
+총회 일정은 3월 9일로 최종 변경.
+지민은 금요일까지 강의실 예약
+간식 예산 150,000원 확정
+간식 메뉴는 아직 미정
+지민은 금요일까지 강의실 예약
+신입생 익명 질문함은 어떨까?`;
+$('example').onclick=()=>replaceText(isSummary()?sampleSummary:isProject()?sampleProject:`개강 총회는 3월 6일로 확정
 금요일까지 강의실 예약
 익명 질문함은 어떨까?
 예산은 미정`);
@@ -97,6 +113,7 @@ function fit(field){
 }
 
 function meeting(){
+  summaryResult=false;
   const data=organize(memo.value);
   if(!data[0][1].length)return warn('정리할 문장을 입력하세요.');
   original=memo.value;
@@ -174,13 +191,17 @@ function selectTab(id){
 for(const id of ['view','edit','prompt'])$(id).onclick=()=>selectTab(id);
 $('editor').oninput=()=>{edited=true};
 $('include').onchange=()=>{$('full').value=aiText()};
-function display(text,name){
+function display(text,name,summary=false){
+  summaryResult=summary;
+  $('view').textContent=summary?'요약·정리':'실행 계획';
+  $('prompt').hidden=summary;
   original=memo.value;
   originalContext=$('context').value;
   edited=false;
   engine=name;
   $('blank').hidden=$('result').hidden=true;
   $('brief').hidden=$('actions').hidden=$('tools').hidden=$('save').disabled=$('copy').disabled=false;
+  $('actions').hidden=summary;
   $('editor').value=text;
   warn('');
   selectTab('view');
@@ -192,6 +213,12 @@ function allowReplace(){
 $('go').onclick=()=>{
   if(!allowReplace())return;
   pending?.abort();
+  if(isSummary()){
+    const text=MemoSummary.summarize(memo.value,$('depth').value||'normal');
+    if(!text)return warn('요약할 문장을 입력하세요.');
+    display(text,'메모 요약',true);
+    return;
+  }
   if(!isProject())return meeting();
   display(Galpi.build(memo.value,$('context').value),'기본 정리');
 };
@@ -200,7 +227,7 @@ function output(){
   return active==='prompt'?aiText():$('editor').value.trim();
 }
 function ready(){
-  if(!$('brief').hidden&&!$('editor').value.trim()){say('실행 계획이 비어 있어요.');return false}
+  if(!$('brief').hidden&&!$('editor').value.trim()){say('정리 결과가 비어 있어요.');return false}
   return (original===memo.value&&$('context').value===originalContext)||confirm('원본이나 조건이 변경되었습니다. 이전 결과를 그대로 내보낼까요?');
 }
 async function copyText(text,forInput=false){
@@ -234,6 +261,7 @@ function download(text,name){
 function fileName(ext){
   const name=sourceName?sourceName.replace(/\.[^.]+$/,'')+'_':'';
   if(!$('result').hidden)return name+(name?'정리':'회의록')+ext;
+  if(summaryResult)return name+'메모요약'+ext;
   return name+(active==='prompt'?'AI_지시서':'실행계획')+ext;
 }
 $('copy').onclick=()=>{if(ready())return copyText(output())};
