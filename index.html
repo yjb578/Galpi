@@ -3,33 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>갈피 · 회의 메모 정리</title>
+<title>갈피 · 프로젝트 실행 계획</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><nav>
 <strong><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#146653"/><path d="M11 8h14v21l-7-5-7 5Z" fill="#cef5a1"/><path d="M15 13h6m-6 4h4" stroke="#146653" stroke-width="2" stroke-linecap="round"/></svg>갈피</strong>
-<span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>메모는 내 기기에서만 처리돼요</span>
+<span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg><span id="privacy">기본 정리는 내 기기에서만</span></span>
 </nav></header>
 <main>
-<h1>회의 메모 정리</h1>
-<p>파일을 올리거나 메모를 입력하면 핵심 문장과 할 일을 한눈에 볼 수 있어요.</p>
+<h1>메모에서 실행 계획까지</h1>
+<p>조건과 제안을 구분하고, 작업별 구현 방법과 검증 기준을 AI에게 전달하세요.</p>
 <div class="panels">
 <section id="source">
-<div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/></svg>원본 메모</h2><button id="example">예시 넣기</button></div>
+<div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/></svg>원본 메모</h2><button id="example">예시 불러오기</button></div>
 <div class="input">
 <button id="open"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg><span><b id="filename">파일 선택</b><span id="dropHint"> 또는 여기에 끌어놓기</span></span><small>TXT, MD · 최대 200KB</small></button>
 <input type="file" hidden id="file" accept=".txt,.md">
 <div class="or">또는 직접 입력</div>
-<div class="paper"><textarea id="memo" aria-label="원본 메모" placeholder="회의 중에 적어 둔 메모를 붙여넣으세요.&#10;&#10;예) 금요일까지 장소 예약&#10;     개강 총회는 3월 6일로 확정"></textarea>
+<div class="paper"><textarea id="memo" aria-label="원본 메모" placeholder="수업이나 회의 중에 적어 둔 메모를 붙여넣으세요.&#10;&#10;예) 문제 1. 지도를 확대해도 됨&#10;     문제 2. 주차 성공 기준 직접 정하기"></textarea>
 <div class="line"><small id="count">0 / 50,000자</small><button id="reset">비우기</button></div></div>
+<div class="settings">
+<label for="mode">정리 방식</label>
+<select id="mode"><option value="project">프로젝트 실행 계획</option><option value="meeting">간단 회의록</option></select>
+</div>
+<input type="text" id="context" aria-label="추가 조건" placeholder="추가 조건 (선택)  예) Python 사용, 기존 파일 유지" maxlength="2000">
 <div id="error" role="alert" hidden></div>
-<button id="go" disabled><svg viewBox="0 0 24 24"><path d="M10 3c.8 6 2 8 8 9-6 1-7.2 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5"/></svg>메모 정리하기</button>
-</div></section>
+<button id="go" disabled><svg viewBox="0 0 24 24"><path d="M10 3c.8 6 2 8 8 9-6 1-7.2 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5"/></svg>정리하기</button>
+<div id="aiOptions">
+<button id="ai" hidden disabled>AI로 심층 정리</button>
+<button id="ask" disabled>외부 AI용 분석 요청 복사</button>
+<small id="aiNote">API 키 없이 사용하려면 분석 요청을 복사해 ChatGPT에 붙여넣으세요. 복사할 내용에 원문이 포함돼요.</small>
+</div></div></section>
 <section id="out">
 <div class="bar"><h2><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L14 3Zm0 0v6h6M8 12h8m-8 4h5"/></svg>정리 결과</h2>
 <button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>복사</button>
 <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>TXT 저장</button></div>
+<div id="tools" hidden><div class="switch"><button id="view">실행 계획</button><button id="edit">편집</button><button id="prompt">AI 지시서</button></div><button id="md">MD 저장</button></div>
 <div id="blank">
 <svg viewBox="0 0 210 158" width="184" aria-hidden="true">
 <ellipse cx="104" cy="135" rx="74" ry="8" fill="#edf3ef"/>
@@ -40,12 +50,18 @@
 <path d="M128 18h15v26l-7.5-5-7.5 5Z" fill="#52a087"/></g>
 <circle cx="148" cy="111" r="25" fill="#166652" stroke="#fff" stroke-width="4"/><path d="m138 111 7 7 13-15" fill="none" stroke="#e0feb9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M35 34q1 10 11 11-10 1-11 11-2-10-11-11 9-1 11-11M179 53q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="#75ba9e"/><circle cx="55" cy="25" r="3" fill="#b3dc87"/></svg>
-<b>정리한 회의록이 여기에 표시돼요</b>
-<span>핵심 요약부터 결정 사항, 할 일, 아이디어까지<br>항목별로 확인하고 수정할 수 있어요.</span>
+<b>작업별 실행 계획이 여기에 표시돼요</b>
+<span>정리한 내용을 검토하고 <b>AI 지시서</b>를 선택하면<br>다른 AI에 바로 전달할 문서가 만들어져요.</span>
 </div>
-<div id="result" hidden></div><div id="status" role="status" hidden></div>
+<div id="result" hidden></div>
+<div id="brief" hidden>
+<article id="preview"></article>
+<textarea id="editor" aria-label="실행 계획 수정" hidden></textarea>
+<div id="promptView" hidden><label><input type="checkbox" id="include" checked> 대조용 원문 포함</label><textarea id="full" aria-label="전달할 AI 작업 지시서" readonly></textarea></div>
+</div>
+<div id="actions" hidden><button id="toAI">AI 지시서 복사</button><button id="toFile">지시서 저장</button></div><div id="status" role="status" hidden></div>
 </section></div>
-<p class="foot">한국어 표현을 기준으로 원문에서 핵심 문장을 골라요. 창을 닫기 전에 결과를 저장하세요.</p>
+<p class="foot">기본 정리는 한국어 규칙 기반 초안입니다. 제안과 원문을 대조한 후 저장하세요. 새로고침하면 내용이 사라집니다.</p>
 </main>
-<script src="organize.js"></script><script src="app.js"></script>
+<script src="organize.js"></script><script src="plan.js"></script><script src="app.js"></script>
 </body></html>
